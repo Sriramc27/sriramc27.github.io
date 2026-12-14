@@ -8,3 +8,26 @@ function selectSkill(button){document.querySelectorAll('[data-skill]').forEach(b
 const tabs=[...document.querySelectorAll('[data-skill]')];tabs.forEach((b,i)=>{b.addEventListener('click',()=>selectSkill(b));b.addEventListener('keydown',e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next!==undefined){e.preventDefault();selectSkill(tabs[next]);tabs[next].focus()}})});
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',b===button)});const economic=button.dataset.mode==='economic';document.querySelector('#dispatch-value').textContent=economic?'−42 kW':'0 kW';document.querySelector('#mode-badge').textContent=economic?'Grid connected':'Reserve priority';document.querySelector('#demo-note').textContent=economic?'Economic mode: illustrative charging during lower-price periods.':'Resilience mode: illustrative reserve preservation for backup readiness.'}));
 document.querySelector('#copy-email').addEventListener('click',async()=>{const status=document.querySelector('#copy-status');try{await navigator.clipboard.writeText('sriramrao.chennamaneni@gmail.com');status.textContent='Email copied'}catch{status.textContent='sriramrao.chennamaneni@gmail.com'}});document.querySelector('#year').textContent=new Date().getFullYear();
+
+// Original generative signal field. All visual data is decorative.
+(()=>{
+ const canvas=document.querySelector('#field');const ctx=canvas.getContext('2d');
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const button=document.querySelector('#motion-toggle');let paused=reduced.matches,visible=true,frame=0,last=0,t=0,w=0,h=0,dpr=1;
+ let pointer={x:0,y:0},target={x:0,y:0};
+ const points=Array.from({length:210},(_,i)=>({a:i*2.399963,r:Math.sqrt((i+.5)/210),s:1+(i%4)*.35}));
+ function resize(){w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+ function draw(){ctx.clearRect(0,0,w,h);const cx=w*.76+pointer.x*15,cy=h*.48+pointer.y*12,R=Math.min(w*.37,h*.54);const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.3);glow.addColorStop(0,'rgba(144,94,45,.12)');glow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ for(let ring=0;ring<32;ring++){ctx.beginPath();for(let j=0;j<=160;j++){const a=j/160*Math.PI*2;const rad=R*(.28+ring*.022);const wave=Math.sin(a*3+t*.3+ring*.12)*R*.035;const x=cx+Math.cos(a)*(rad+wave);const y=cy+Math.sin(a)*(rad+wave)*(.46+.12*Math.sin(t*.08+ring*.04))+Math.cos(a*2+t*.2+ring*.08)*R*.12; if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=`rgba(218,174,117,${.07+(ring%5)*.016})`;ctx.lineWidth=.65;ctx.stroke()}
+ points.forEach(p=>{const angle=p.a+t*.045;const radius=R*(.25+p.r*.8);const x=cx+Math.cos(angle)*radius;const y=cy+Math.sin(angle)*radius*.65+Math.sin(angle*2+t*.15)*R*.09;const alpha=.15+.55*(.5+.5*Math.sin(p.a+t*.7));ctx.beginPath();ctx.arc(x,y,p.s*.65,0,Math.PI*2);ctx.fillStyle=`rgba(239,204,157,${alpha})`;ctx.fill()});
+ ctx.strokeStyle='#c8a36c25';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(cx-R*1.2,cy);ctx.lineTo(cx+R*1.2,cy);ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.stroke();
+ }
+ function tick(now){frame=0;if(paused||!visible)return;if(now-last>32){t+=.018;pointer.x+=(target.x-pointer.x)*.03;pointer.y+=(target.y-pointer.y)*.03;draw();last=now}frame=requestAnimationFrame(tick)}
+ function sync(){button.textContent=paused?'Play motion':'Pause motion';button.setAttribute('aria-pressed',String(paused));document.body.classList.toggle('motion-paused',paused);if(!paused&&visible&&!frame)frame=requestAnimationFrame(tick);if(paused&&frame){cancelAnimationFrame(frame);frame=0}draw()}
+ button.addEventListener('click',()=>{paused=!paused;sync()});window.addEventListener('resize',resize,{passive:true});document.querySelector('.hero').addEventListener('pointermove',e=>{target.x=(e.clientX/w-.5)*2;target.y=(e.clientY/h-.5)*2},{passive:true});
+ const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible&&!paused&&!frame)frame=requestAnimationFrame(tick);else if(!visible&&frame){cancelAnimationFrame(frame);frame=0}});io.observe(canvas);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0}else if(!paused&&visible&&!frame)frame=requestAnimationFrame(tick)});
+ reduced.addEventListener('change',e=>{paused=e.matches;sync()});resize();sync();
+ if(!reduced.matches){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in-view');observer.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.section-heading,.feature,.project-card,.timeline article,.about>div,.contact').forEach(el=>{el.classList.add('reveal-ready');observer.observe(el)})}
+ const progress=document.querySelector('.reading-progress');window.addEventListener('scroll',()=>{const height=document.documentElement.scrollHeight-innerHeight;progress.style.width=(height>0?scrollY/height*100:0)+'%'},{passive:true});
+})();
